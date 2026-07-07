@@ -7,8 +7,10 @@ import java.util.Set;
 public class Tokenizer {
 
     // The exact keywords ForgeDB recognizes
+    // Added INT and VARCHAR to the known keywords
     private static final Set<String> KEYWORDS = Set.of(
-            "SELECT", "FROM", "WHERE", "INSERT", "INTO", "VALUES", "DELETE", "CREATE", "TABLE"
+            "SELECT", "FROM", "WHERE", "INSERT", "INTO", "VALUES", "DELETE",
+            "CREATE", "TABLE", "INT", "VARCHAR"
     );
 
     private final String input;

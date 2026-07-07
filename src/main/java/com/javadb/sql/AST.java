@@ -4,6 +4,28 @@ import java.util.List;
 
 public class AST {
 
+    // Represents a single column definition: e.g., "id INT"
+    public static class ColumnDef {
+        public final String name;
+        public final String type;
+
+        public ColumnDef(String name, String type) {
+            this.name = name;
+            this.type = type;
+        }
+    }
+
+    // Represents: CREATE TABLE <table> (<col1> <type1>, <col2> <type2>...);
+    public static class CreateStmt implements Statement {
+        public final String tableName;
+        public final List<ColumnDef> columns;
+
+        public CreateStmt(String tableName, List<ColumnDef> columns) {
+            this.tableName = tableName;
+            this.columns = columns;
+        }
+    }
+
     // Base interface for all SQL statements
     public interface Statement {}
 
