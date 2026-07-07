@@ -1,7 +1,6 @@
 package com.javadb;
 
-import com.javadb.btree.BTree;
-import com.javadb.btree.BTreeNode;
+import com.javadb.storage.DatabaseManager;
 import com.javadb.sql.AST;
 import com.javadb.sql.Executor;
 import com.javadb.sql.Parser;
@@ -14,22 +13,22 @@ import java.util.Scanner;
 public class Main {
     public static void main(String[] args) {
         System.out.println("==================================");
-        System.out.println("      Starting ForgeDB v1.0      ");
+        System.out.println("      Starting ForgeDB v2.0       ");
         System.out.println("==================================");
 
-        // 1. Initialize the Storage & Index Layer
-        // For testing, we initialize a brand-new empty Root Node (Leaf, Page ID 1)
-        BTree bTree = new BTree(new BTreeNode(1, true));
+        // 1. Boot up the Database Manager (which handles the System Catalog)
+        DatabaseManager dbManager = new DatabaseManager();
 
-        // 2. Initialize the Execution Layer
-        Executor executor = new Executor(bTree);
+        // 2. Initialize the Execution Layer with the Manager
+        Executor executor = new Executor(dbManager);
 
         // 3. Start the Interactive Terminal
         Scanner scanner = new Scanner(System.in);
         System.out.println("System ready. Type your SQL commands (or 'exit' to quit).");
 
         while (true) {
-            System.out.print("\nsector> ");
+            // Updated the prompt to match the new database name!
+            System.out.print("\nforge> ");
             String input = scanner.nextLine().trim();
 
             if (input.equalsIgnoreCase("exit") || input.equalsIgnoreCase("quit")) {
@@ -40,7 +39,7 @@ public class Main {
             if (input.isEmpty()) continue;
 
             try {
-                // --- THE SECTOR DB PIPELINE ---
+                // --- THE FORGEDB PIPELINE ---
 
                 // Phase 1: Lexical Analysis (String -> Tokens)
                 Tokenizer tokenizer = new Tokenizer(input);
@@ -50,7 +49,7 @@ public class Main {
                 Parser parser = new Parser(tokens);
                 AST.Statement statement = parser.parse();
 
-                // Phase 3: Execution (AST -> WAL & B-Tree)
+                // Phase 3: Execution (AST -> WAL & B-Tree / DB Manager)
                 String result = executor.execute(statement);
 
                 // Print the result back to the user
