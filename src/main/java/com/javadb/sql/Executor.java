@@ -1,23 +1,22 @@
 package com.javadb.sql;
 
 import com.javadb.btree.BTree;
+import com.javadb.storage.DatabaseManager;
 import com.javadb.wal.WalRecord;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
-
 public class Executor {
 
-    private final BTree bTree;
+    private final DatabaseManager dbManager; // Replace BTree with this
+
+    public Executor(DatabaseManager dbManager) {
+        this.dbManager = dbManager;
+    }
     // Assuming WalManager is built to handle file appends
     // private final WalManager walManager;
 
     private long sequenceGenerator = 1;
-
-    public Executor(BTree bTree /*, WalManager walManager */) {
-        this.bTree = bTree;
-        // this.walManager = walManager;
-    }
 
     /**
      * The main execution router.
@@ -27,6 +26,8 @@ public class Executor {
             return executeInsert((AST.InsertStmt) statement);
         } else if (statement instanceof AST.SelectStmt) {
             return executeSelect((AST.SelectStmt) statement);
+        } else if (statement instanceof AST.CreateStmt) {
+            return executeCreate((AST.CreateStmt) statement); // Add this line!
         }
         return "Error: Unsupported statement execution.";
     }
@@ -55,9 +56,20 @@ public class Executor {
         // walManager.appendRecord(record);
 
         // 3. Only after the WAL is safely on disk do we modify the B+Tree in memory
-        bTree.insert(primaryKey, rowData);
+        // Ask the catalog for the correct B-Tree
+        BTree targetTree = dbManager.getTable(stmt.tableName);
+
+        // Insert into that specific table
+        targetTree.insert(primaryKey, rowData);
 
         return "Successfully inserted 1 row into " + stmt.tableName;
+    }
+
+    private String executeCreate(AST.CreateStmt stmt) {
+        // Right now, we just pass the table name.
+        // In the future, we will pass stmt.columns so the catalog knows the exact schema!
+        dbManager.createTable(stmt.tableName);
+        return "Successfully created table: " + stmt.tableName;
     }
 
     private String executeSelect(AST.SelectStmt stmt) {
@@ -69,7 +81,8 @@ public class Executor {
         int targetKey = Integer.parseInt(stmt.whereValue.getValue());
 
         // Traverse the B+Tree (O(log n) disk reads)
-        byte[] resultData = bTree.search(targetKey);
+        BTree targetTree = dbManager.getTable(stmt.tableName);
+        byte[] resultData = targetTree.search(targetKey);
 
         if (resultData == null) {
             return "0 rows found.";
